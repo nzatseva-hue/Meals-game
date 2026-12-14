@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>What is he/she having? — Breakfast / Lunch / Tea / Dinner</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Comic Sans MS', 'Segoe UI', sans-serif;
+    background: linear-gradient(180deg, #e0f7fa 0%, #fff9c4 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 15px;
+  }
+  .game {
+    width: 100%;
+    max-width: 860px;
+    background: #fffef8;
+    border-radius: 25px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    padding: 20px;
+    position: relative;
+  }
+  h1 { text-align: center; color: #00695c; font-size: 24px; margin-bottom: 4px; }
+  .subtitle { text-align: center; color: #00897b; font-size: 14px; margin-bottom: 12px; }
+
+  .progress-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; }
+  .progress-bar {
+    flex: 1; height: 16px; background: #e0f2f1; border-radius: 10px;
+    overflow: hidden; border: 2px solid #80cbc4;
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #26a69a, #66bb6a);
+    transition: width 0.4s ease; border-radius: 8px;
+  }
+  .progress-text { font-weight: bold; color: #00695c; font-size: 15px; white-space: nowrap; }
+
+  .scene {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 30px;
+    background: #f1f8e9;
+    border-radius: 20px;
+    padding: 20px;
+    border: 3px dashed #aed581;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+  }
+
+  .person-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+  }
+  .person {
+    font-size: 100px;
+    line-height: 1;
+    user-select: none;
+    animation: bob 2s ease-in-out infinite;
+  }
+  @keyframes bob {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .person-info {
+    font-size: 16px;
+    color: #33691e;
+    font-weight: bold;
+    text-align: center;
+  }
+
+  /* ОБЛАЧКО СО СЛОВАМИ */
+  .thought-bubble {
+    position: absolute;
+    top: -110px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: white;
+    border: 3px solid #4db6ac;
+    border-radius: 20px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    justify-content: center;
+    align-items: center;
+    min-width: 120px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    z-index: 3;
+  }
+  .thought-bubble::after {
+    content: '';
+    position: absolute;
+    bottom: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 10px solid transparent;
+    border-right: 10px solid transparent;
+    border-top: 14px solid white;
+    filter: drop-shadow(0 3px 0 #4db6ac);
+  }
+  .thought-bubble::before {
+    content: '';
+    position: absolute;
+    bottom: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 10px;
+    height: 10px;
+    background: white;
+    border: 2px solid #4db6ac;
+    border-radius: 50%;
+    z-index: 4;
+  }
+  .thought-word {
+    font-size: 17px;
+    font-weight: bold;
+    color: #bf360c;
+    line-height: 1.2;
+  }
+
+  .plate-wrap { display: flex; flex-direction: column; align-items: center; }
+  .plate {
+    width: 190px;
+    height: 190px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, #ffffff, #eceff1);
+    border: 6px solid #b0bec5;
+    box-shadow: inset 0 -8px 15px rgba(0,0,0,0.1), 0 6px 12px rgba(0,0,0,0.15);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    padding: 25px;
+    position: relative;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .plate.hover {
+    transform: scale(1.05);
+    border-color: #66bb6a;
+    background: radial-gradient(circle at 50% 40%, #f1f8e9, #dcedc8);
+  }
+  .plate .plate-emoji { font-size: 22px; position: absolute; opacity: 0.3; }
+  .plate .on-plate {
+    font-size: 30px;
+    z-index: 1;
+    animation: popIn 0.3s ease;
+  }
+  .plate .finished-dish {
+    font-size: 90px;
+    z-index: 2;
+    animation: dishAppear 0.6s ease;
+  }
+  @keyframes popIn {
+    0% { transform: scale(0); }
+    70% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+  }
+  @keyframes dishAppear {
+    0% { transform: scale(0.3) rotate(-30deg); opacity: 0; }
+    60% { transform: scale(1.2) rotate(10deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0); }
+  }
+  .plate-hint { font-size: 13px; color: #78909c; margin-top: 6px; text-align: center; }
+
+  /* КАРТИНКИ БЕЗ ПОДПИСЕЙ */
+  .food-basket {
+    background: #fff8e1;
+    border: 3px dashed #ffb74d;
+    border-radius: 18px;
+    padding: 12px;
+    margin-bottom: 15px;
+  }
+  .food-title { font-size: 13px; color: #8d6e63; font-weight: bold; margin-bottom: 8px; }
+  .food-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+  .food-item {
+    width: 62px;
+    height: 62px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: white;
+    border-radius: 12px;
+    border: 2px solid #ffb74d;
+    cursor: grab;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+    user-select: none;
+    touch-action: none;
+    transition: transform 0.15s;
+    font-size: 32px;
+    line-height: 1;
+  }
+  .food-item:hover { transform: translateY(-3px); }
+  .food-item.dragging {
+    position: fixed;
+    z-index: 2000;
+    pointer-events: none;
+    opacity: 0.9;
+    transform: scale(1.1);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+  }
+  .food-item.used { opacity: 0.2; pointer-events: none; }
+
+  .meal-choice {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 15px;
+  }
+  .meal-btn {
+    background: white;
+    border: 3px solid #b0bec5;
+    border-radius: 15px;
+    padding: 10px 18px;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: bold;
+    color: #455a64;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-width: 100px;
+  }
+  .meal-btn:hover { border-color: #26a69a; transform: translateY(-2px); }
+  .meal-btn.selected {
+    background: #b2dfdb;
+    border-color: #00695c;
+    color: #004d40;
+    box-shadow: 0 0 0 3px rgba(0,150,136,0.3);
+  }
+
+  .sentence-builder {
+    background: #e0f2f1;
+    border-radius: 18px;
+    padding: 15px;
+    margin-bottom: 15px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+    font-size: 18px;
+    color: #00695c;
+    font-weight: bold;
+  }
+
+  .action-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .check-btn {
+    background: #26a69a;
+    color: white;
+    font-size: 18px;
+    font-weight: bold;
+    padding: 12px 30px;
+    border-radius: 15px;
+    box-shadow: 0 4px 0 #00796b;
+  }
+  .check-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #00796b; }
+  .check-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .clear-btn {
+    background: #ffb74d;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    padding: 12px 20px;
+    border-radius: 15px;
+    box-shadow: 0 4px 0 #ef6c00;
+  }
+  .clear-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #ef6c00; }
+
+  .feedback {
+    margin-top: 12px;
+    font-size: 17px;
+    font-weight: bold;
+    text-align: center;
+    min-height: 25px;
+  }
+  .feedback.good { color: #2e7d32; }
+  .feedback.bad { color: #c62828; }
+
+  .finish-screen {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    padding: 15px;
+    animation: fadeIn 0.4s ease;
+    overflow-y: auto;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .finish-content {
+    background: #fffef8;
+    border-radius: 25px;
+    padding: 30px;
+    max-width: 500px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+  }
+  .finish-content h2 { color: #00695c; font-size: 26px; margin-bottom: 10px; }
+  .finish-content .score-big {
+    font-size: 48px;
+    font-weight: bold;
+    color: #26a69a;
+    margin: 10px 0;
+  }
+  .finish-content p { font-size: 16px; color: #455a64; margin-bottom: 12px; }
+  .masters-reward {
+    background: #fff3e0;
+    border: 3px solid #ffb74d;
+    border-radius: 18px;
+    padding: 18px;
+    margin: 15px 0;
+  }
+  .masters-reward .masters-emoji { font-size: 60px; }
+  .masters-reward .masters-text {
+    font-size: 22px;
+    font-weight: bold;
+    color: #e65100;
+    margin-top: 5px;
+  }
+  .masters-reward .masters-sub {
+    font-size: 14px;
+    color: #8d6e63;
+    margin-top: 5px;
+  }
+  .restart-btn {
+    background: #4caf50;
+    color: white;
+    font-size: 18px;
+    font-weight: bold;
+    padding: 12px 30px;
+    border-radius: 15px;
+    box-shadow: 0 4px 0 #2e7d32;
+  }
+  .restart-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #2e7d32; }
+
+  .confetti {
+    position: fixed;
+    width: 12px;
+    height: 12px;
+    z-index: 1001;
+    pointer-events: none;
+    animation: fall 3s linear forwards;
+  }
+  @keyframes fall {
+    0% { transform: translateY(-20px) rotate(0); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+
+  @media (max-width: 500px) {
+    .person { font-size: 70px; }
+    .plate { width: 150px; height: 150px; }
+    .food-item { width: 52px; height: 52px; font-size: 26px; }
+    h1 { font-size: 18px; }
+    .thought-bubble { top: -95px; padding: 8px 10px; min-width: 100px; }
+    .thought-word { font-size: 14px; }
+    .plate .finished-dish { font-size: 70px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="game">
+  <h1>🍽️ What is he/she having?</h1>
+  <div class="subtitle">Read the thought bubble, drag the matching food pictures to the plate!</div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-text" id="progressText">1 / 15</div>
+  </div>
+
+  <div class="scene">
+    <div class="person-block">
+      <div class="thought-bubble" id="thoughtBubble"></div>
+      <div class="person" id="personEmoji">👧</div>
+      <div class="person-info" id="personLabel">She</div>
+    </div>
+    <div class="plate-wrap">
+      <div class="plate" id="plate">
+        <span class="plate-emoji">🍽️</span>
+      </div>
+      <div class="plate-hint">Drag food here</div>
+    </div>
+  </div>
+
+  <div class="food-basket">
+    <div class="food-title">🍎 Food (drag pictures to the plate):</div>
+    <div class="food-grid" id="foodGrid"></div>
+  </div>
+
+  <div class="meal-choice" id="mealChoice">
+    <button class="meal-btn" data-meal="breakfast">🍳 breakfast</button>
+    <button class="meal-btn" data-meal="lunch">🥗 lunch</button>
+    <button class="meal-btn" data-meal="tea">☕ tea</button>
+    <button class="meal-btn" data-meal="dinner">🍽️ dinner</button>
+  </div>
+
+  <div class="sentence-builder">
+    <span id="pronounSpan">He</span>
+    <span>is having</span>
+    <span id="foodSpan" style="color:#bf360c;min-width:80px;text-align:center;">___</span>
+    <span>for</span>
+    <span id="mealSpan" style="color:#00695c;min-width:80px;text-align:center;">___</span>
+  </div>
+
+  <div class="action-row">
+    <button class="clear-btn" id="clearBtn">Clear plate 🗑️</button>
+    <button class="check-btn" id="checkBtn">Check ✓</button>
+  </div>
+
+  <div class="feedback" id="feedback"></div>
+</div>
+
+<script>
+// ==== 21 ПРОДУКТ ====
+const FOODS = {
+  rice:     { emoji: '🍚', name: 'rice' },
+  milk:     { emoji: '🥛', name: 'milk' },
+  juice:    { emoji: '🧃', name: 'juice' },
+  water:    { emoji: '💧', name: 'water' },
+  chips:    { emoji: '🍟', name: 'chips' },
+  bread:    { emoji: '🍞', name: 'bread' },
+  eggs:     { emoji: '🥚', name: 'eggs' },
+  chicken:  { emoji: '🍗', name: 'chicken' },
+  cake:     { emoji: '🍰', name: 'cake' },
+  orange:   { emoji: '🍊', name: 'orange' },
+  banana:   { emoji: '🍌', name: 'banana' },
+  apple:    { emoji: '🍎', name: 'apple' },
+  icecream: { emoji: '🍦', name: 'ice cream' },
+  burgers:  { emoji: '🍔', name: 'burgers' },
+  potato:   { emoji: '🥔', name: 'potato' },
+  carrot:   { emoji: '🥕', name: 'carrot' },
+  fish:     { emoji: '🐟', name: 'fish' },
+  lemon:    { emoji: '🍋', name: 'lemon' },
+  meat:     { emoji: '🥩', name: 'meat' },
+  pear:     { emoji: '🍐', name: 'pear' },
+  tomato:   { emoji: '🍅', name: 'tomato' },
+};
+
+// ==== 15 ЗАДАНИЙ ====
+const TASKS = [
+  { who: 'she', foods: ['eggs', 'bread', 'milk'],          meal: 'breakfast' },
+  { who: 'he',  foods: ['rice', 'chicken', 'juice'],       meal: 'lunch' },
+  { who: 'she', foods: ['cake', 'apple', 'water'],         meal: 'tea' },
+  { who: 'he',  foods: ['fish', 'potato', 'water'],        meal: 'dinner' },
+  { who: 'she', foods: ['banana', 'milk', 'bread'],        meal: 'breakfast' },
+  { who: 'he',  foods: ['burgers', 'chips', 'juice'],      meal: 'lunch' },
+  { who: 'she', foods: ['icecream', 'cake', 'lemon'],      meal: 'tea' },
+  { who: 'he',  foods: ['meat', 'carrot', 'tomato'],       meal: 'dinner' },
+  { who: 'she', foods: ['orange', 'pear', 'water'],        meal: 'lunch' },
+  { who: 'he',  foods: ['eggs', 'tomato', 'bread'],        meal: 'breakfast' },
+  { who: 'she', foods: ['fish', 'rice', 'carrot'],         meal: 'dinner' },
+  { who: 'he',  foods: ['cake', 'icecream', 'juice'],      meal: 'tea' },
+  { who: 'she', foods: ['chicken', 'potato', 'water'],     meal: 'dinner' },
+  { who: 'he',  foods: ['apple', 'banana', 'milk'],        meal: 'breakfast' },
+  { who: 'she', foods: ['burgers', 'chips', 'lemon'],      meal: 'lunch' },
+];
+
+// ==== КАЖДОЕ БЛЮДО = НАСТОЯЩЕЕ БЛЮДО ====
+// Ключ — комбинация продуктов в отсортированном виде.
+const DISH_LOOKUP = {
+  'bread,eggs,milk':       '🍳',  // яичница с тостом и молоком
+  'chicken,juice,rice':    '🍛',  // курица с рисом
+  'apple,cake,water':      '🍰',  // яблочный пирог с водой
+  'fish,potato,water':     '🍲',  // рыбный суп
+  'banana,bread,milk':     '🥞',  // банановые панкейки
+  'burgers,chips,juice':   '🍔',  // бургер с картошкой
+  'cake,icecream,lemon':   '🍦',  // лимонное мороженое с тортом
+  'carrot,meat,tomato':    '🥘',  // мясное рагу с овощами
+  'orange,pear,water':     '🥗',  // фруктовый салат
+  'bread,eggs,tomato':     '🥪',  // тост с яйцом и томатом
+  'carrot,fish,rice':      '🍱',  // рыбное бенто
+  'cake,icecream,juice':   '🎂',  // праздничный торт
+  'chicken,potato,water':  '🍗',  // курица с картофелем
+  'apple,banana,milk':     '🥤',  // фруктовый смузи
+  'burgers,chips,lemon':   '🍟',  // картофель фри с лимоном
+};
+
+// ==== STATE ====
+let shuffled = [];
+let currentIndex = 0;
+let currentTask = null;
+let score = 0;
+let plateFoods = [];
+let selectedMeal = null;
+let roundActive = true;
+let dishShown = false;
+
+const personEmoji = document.getElementById('personEmoji');
+const personLabel = document.getElementById('personLabel');
+const thoughtBubble = document.getElementById('thoughtBubble');
+const plate = document.getElementById('plate');
+const foodGrid = document.getElementById('foodGrid');
+const pronounSpan = document.getElementById('pronounSpan');
+const foodSpan = document.getElementById('foodSpan');
+const mealSpan = document.getElementById('mealSpan');
+const checkBtn = document.getElementById('checkBtn');
+const clearBtn = document.getElementById('clearBtn');
+const feedback = document.getElementById('feedback');
+const progressFill = document.getElementById('progressFill');
+const progressText = document.getElementById('progressText');
+
+// ==== SOUND ====
+const audioCtx = window.AudioContext ? new (window.AudioContext || window.webkitAudioContext)() : null;
+function playTone(freq, duration, type = 'sine', vol = 0.15) {
+  if (!audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + duration);
+  } catch(e) {}
+}
+function playCorrect() { playTone(523, 0.12); setTimeout(() => playTone(659, 0.12), 100); setTimeout(() => playTone(784, 0.2), 200); }
+function playWrong() { playTone(220, 0.2, 'square'); setTimeout(() => playTone(180, 0.25, 'square'), 150); }
+function playFanfare() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((n, i) => setTimeout(() => playTone(n, 0.3, 'sine', 0.2), i * 130)); }
+
+// ==== СТАРТ ====
+function startGame() {
+  shuffled = [...TASKS].sort(() => Math.random() - 0.5);
+  currentIndex = 0;
+  score = 0;
+  startTask();
+}
+
+function startTask() {
+  if (currentIndex >= shuffled.length) { showFinish(); return; }
+  roundActive = true;
+  currentTask = shuffled[currentIndex];
+  plateFoods = [];
+  selectedMeal = null;
+  dishShown = false;
+
+  const isShe = currentTask.who === 'she';
+  personEmoji.textContent = isShe ? '👧' : '👦';
+  personLabel.textContent = isShe ? 'She' : 'He';
+  pronounSpan.textContent = isShe ? 'She' : 'He';
+
+  thoughtBubble.innerHTML = '';
+  currentTask.foods.forEach(foodKey => {
+    const span = document.createElement('span');
+    span.className = 'thought-word';
+    span.textContent = FOODS[foodKey].name;
+    thoughtBubble.appendChild(span);
+  });
+
+  resetPlate();
+  document.querySelectorAll('.meal-btn').forEach(b => b.classList.remove('selected'));
+  foodSpan.textContent = '___';
+  mealSpan.textContent = '___';
+  feedback.textContent = '';
+  feedback.className = 'feedback';
+
+  renderFoodGrid();
+  updateProgress();
+  checkBtn.disabled = false;
+}
+
+function resetPlate() {
+  plate.innerHTML = '<span class="plate-emoji">🍽️</span>';
+  plate.classList.remove('hover');
+}
+
+function renderFoodGrid() {
+  foodGrid.innerHTML = '';
+  const keys = Object.keys(FOODS).sort(() => Math.random() - 0.5);
+  keys.forEach(key => {
+    const f = FOODS[key];
+    const el = document.createElement('div');
+    el.className = 'food-item';
+    el.dataset.food = key;
+    el.textContent = f.emoji;
+    foodGrid.appendChild(el);
+    setupFoodDrag(el);
+  });
+}
+
+// ==== ПЕРЕТАСКИВАНИЕ ====
+function setupFoodDrag(el) {
+  el.addEventListener('mousedown', (e) => {
+    if (!roundActive || el.classList.contains('used') || dishShown) return;
+    e.preventDefault();
+    startFoodDrag(el, e.clientX, e.clientY);
+  });
+  el.addEventListener('touchstart', (e) => {
+    if (!roundActive || el.classList.contains('used') || dishShown) return;
+    e.preventDefault();
+    const t = e.touches[0];
+    startFoodDrag(el, t.clientX, t.clientY);
+  }, { passive: false });
+}
+
+let draggedFood = null;
+let dragOffX = 0, dragOffY = 0;
+
+function startFoodDrag(el, x, y) {
+  draggedFood = el;
+  const rect = el.getBoundingClientRect();
+  dragOffX = x - rect.left;
+  dragOffY = y - rect.top;
+
+  const clone = el.cloneNode(true);
+  clone.classList.add('dragging');
+  clone.style.left = rect.left + 'px';
+  clone.style.top = rect.top + 'px';
+  clone.style.width = rect.width + 'px';
+  clone.style.height = rect.height + 'px';
+  document.body.appendChild(clone);
+
+  el.style.opacity = '0.3';
+
+  function move(ev) {
+    const cx = ev.touches ? ev.touches[0].clientX : ev.clientX;
+    const cy = ev.touches ? ev.touches[0].clientY : ev.clientY;
+    clone.style.left = (cx - dragOffX) + 'px';
+    clone.style.top = (cy - dragOffY) + 'px';
+
+    const pr = plate.getBoundingClientRect();
+    const over = cx >= pr.left && cx <= pr.right && cy >= pr.top && cy <= pr.bottom;
+    plate.classList.toggle('hover', over);
+  }
+
+  function end(ev) {
+    document.removeEventListener('mousemove', move);
+    document.removeEventListener('mouseup', end);
+    document.removeEventListener('touchmove', move);
+    document.removeEventListener('touchend', end);
+
+    const cx = ev.changedTouches ? ev.changedTouches[0].clientX : ev.clientX;
+    const cy = ev.changedTouches ? ev.changedTouches[0].clientY : ev.clientY;
+
+    const pr = plate.getBoundingClientRect();
+    const over = cx >= pr.left && cx <= pr.right && cy >= pr.top && cy <= pr.bottom;
+
+    clone.remove();
+    plate.classList.remove('hover');
+    el.style.opacity = '';
+
+    if (over) {
+      addToPlate(el.dataset.food, el);
+    }
+    draggedFood = null;
+  }
+
+  document.addEventListener('mousemove', move);
+  document.addEventListener('mouseup', end);
+  document.addEventListener('touchmove', move, { passive: false });
+  document.addEventListener('touchend', end);
+}
+
+function addToPlate(foodKey, sourceEl) {
+  if (plateFoods.includes(foodKey)) return;
+  plateFoods.push(foodKey);
+  sourceEl.classList.add('used');
+
+  const f = FOODS[foodKey];
+  const onPlate = document.createElement('span');
+  onPlate.className = 'on-plate';
+  onPlate.dataset.food = foodKey;
+  onPlate.textContent = f.emoji;
+  plate.appendChild(onPlate);
+
+  updateSentenceFood();
+  playTone(660, 0.1);
+
+  checkIfAllOnPlate();
+}
+
+function updateSentenceFood() {
+  if (plateFoods.length === 0) {
+    foodSpan.textContent = '___';
+  } else {
+    const names = plateFoods.map(k => FOODS[k].name);
+    foodSpan.textContent = names.join(', ');
+  }
+}
+
+// ==== ВСЁ СОБРАНО → НАСТОЯЩЕЕ БЛЮДО ====
+function checkIfAllOnPlate() {
+  const need = [...currentTask.foods].sort();
+  const have = [...plateFoods].sort();
+  const allMatch = need.length === have.length && need.every((v, i) => v === have[i]);
+
+  if (allMatch && !dishShown) {
+    dishShown = true;
+
+    const key = need.join(',');
+    const dishEmoji = DISH_LOOKUP[key] || '🍽️';
+
+    setTimeout(() => {
+      plate.innerHTML = `<span class="finished-dish">${dishEmoji}</span>`;
+      playTone(880, 0.2);
+      setTimeout(() => playTone(1047, 0.3), 150);
+    }, 400);
+
+    foodGrid.querySelectorAll('.food-item:not(.used)').forEach(el => el.style.opacity = '0.2');
+  }
+}
+
+// ==== ВЫБОР ПРИЁМА ПИЩИ ====
+document.querySelectorAll('.meal-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (!roundActive) return;
+    document.querySelectorAll('.meal-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selectedMeal = btn.dataset.meal;
+    mealSpan.textContent = selectedMeal;
+  });
+});
+
+// ==== ОЧИСТИТЬ ====
+clearBtn.addEventListener('click', () => {
+  plateFoods = [];
+  dishShown = false;
+  resetPlate();
+  updateSentenceFood();
+  document.querySelectorAll('.food-item').forEach(el => {
+    el.classList.remove('used');
+    el.style.opacity = '';
+  });
+  mealSpan.textContent = selectedMeal ? selectedMeal : '___';
+});
+
+// ==== ПРОВЕРКА ====
+checkBtn.addEventListener('click', () => {
+  if (!roundActive) return;
+
+  const need = [...currentTask.foods].sort();
+  const have = [...plateFoods].sort();
+  const foodsMatch = need.length === have.length && need.every((v, i) => v === have[i]);
+  const mealMatch = selectedMeal === currentTask.meal;
+
+  if (foodsMatch && mealMatch) {
+    roundActive = false;
+    score++;
+    playCorrect();
+    checkBtn.disabled = true;
+
+    const pronoun = currentTask.who === 'she' ? 'She' : 'He';
+    const foodNames = currentTask.foods.map(k => FOODS[k].name).join(', ');
+    feedback.textContent = `✅ Correct! ${pronoun} is having ${foodNames} for ${currentTask.meal}.`;
+    feedback.className = 'feedback good';
+
+    speakPhrase(`${pronoun} is having ${foodNames} for ${currentTask.meal}`);
+
+    setTimeout(() => {
+      currentIndex++;
+      startTask();
+    }, 2200);
+  } else {
+    playWrong();
+    let msg = '❌ ';
+    if (!foodsMatch) msg += 'Check the food on the plate. ';
+    if (!mealMatch) msg += 'Check breakfast / lunch / tea / dinner.';
+    feedback.textContent = msg.trim();
+    feedback.className = 'feedback bad';
+  }
+});
+
+// ==== ПРОГРЕСС ====
+function updateProgress() {
+  const p = (currentIndex / shuffled.length) * 100;
+  progressFill.style.width = p + '%';
+  progressText.textContent = `${currentIndex + 1} / ${shuffled.length}`;
+}
+
+// ==== ФИНАЛ ====
+function showFinish() {
+  playFanfare();
+
+  let masters, mastersLabel;
+  if (score >= 11) {
+    masters = 2;
+    mastersLabel = '2 masters each! 🏆🏆';
+  } else if (score >= 6) {
+    masters = 1;
+    mastersLabel = '1 master each! 🏆';
+  } else {
+    masters = 0;
+    mastersLabel = 'No masters this time 😢';
+  }
+
+  const finish = document.createElement('div');
+  finish.className = 'finish-screen';
+  finish.innerHTML = `
+    <div class="finish-content">
+      <h2>🎉 Game finished!</h2>
+      <div class="score-big">${score} / ${shuffled.length}</div>
+      <p>correct answers</p>
+
+      <div class="masters-reward">
+        <div class="masters-emoji">${masters > 0 ? '🏆'.repeat(masters) : '😢'}</div>
+        <div class="masters-text">${mastersLabel}</div>
+        <div class="masters-sub">${masters > 0 ? 'Внутренняя валюта школы' : 'Попробуйте ещё раз!'}</div>
+      </div>
+
+      <button class="restart-btn" id="restartBtn">Play again 🔁</button>
+    </div>
+  `;
+  document.body.appendChild(finish);
+
+  launchConfetti();
+
+  finish.querySelector('#restartBtn').addEventListener('click', () => {
+    finish.remove();
+    startGame();
+  });
+}
+
+// ==== ВСПОМОГАТЕЛЬНОЕ ====
+function launchConfetti() {
+  const colors = ['#26a69a', '#66bb6a', '#ffb74d', '#e91e63', '#ffeb3b'];
+  for (let i = 0; i < 60; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = colors[Math.floor(Math.random() * colors.length)];
+    c.style.animationDelay = Math.random() * 0.5 + 's';
+    c.style.animationDuration = (2 + Math.random() * 2) + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 5000);
+  }
+}
+
+function speakPhrase(text) {
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US'; u.rate = 0.85;
+    window.speechSynthesis.speak(u);
+  }
+}
+
+// ==== ПОЕХАЛИ! ====
+startGame();
+</script>
+</body>
+</html>
